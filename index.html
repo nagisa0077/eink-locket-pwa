@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="E-Ink Locket" />
+  <meta name="theme-color" content="#F6F4EE" />
+  <title>E-Ink Locket · James &amp; Judy</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 1. Passcode Lock Screen -->
+    <section id="view-lock" class="screen center-screen hidden">
+      <div class="emblem">
+        <div class="swatch-row">
+          <span class="swatch sw-black"></span>
+          <span class="swatch sw-white"></span>
+          <span class="swatch sw-red"></span>
+          <span class="swatch sw-yellow"></span>
+        </div>
+        <div class="emblem-res">400 × 300</div>
+      </div>
+      <h1 class="brand-title">E-Ink Locket</h1>
+      <p class="brand-sub">James &amp; Judy 專屬 4 色墨水相框</p>
+
+      <div class="card lock-card">
+        <label class="field-label" for="passcode-input">請輸入兩人專屬暗號</label>
+        <input
+          id="passcode-input"
+          type="password"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          placeholder="輸入暗號解鎖"
+          class="text-input center-input"
+        />
+        <p id="lock-error" class="error-text hidden"></p>
+        <button id="btn-unlock" class="btn btn-primary full-width">解鎖進入相框</button>
+        <p class="hint-text">首次解鎖後會自動記住在此手機上。</p>
+      </div>
+    </section>
+
+    <!-- 2. Identity Picker Screen -->
+    <section id="view-persona" class="screen center-screen hidden">
+      <div class="emblem">
+        <div class="swatch-row">
+          <span class="swatch sw-black"></span>
+          <span class="swatch sw-white"></span>
+          <span class="swatch sw-red"></span>
+          <span class="swatch sw-yellow"></span>
+        </div>
+        <div class="emblem-res">400 × 300</div>
+      </div>
+      <h1 class="brand-title">E-Ink Locket</h1>
+      <p class="brand-sub">請選擇你的身份</p>
+
+      <div class="persona-list">
+        <button id="btn-pick-judy" class="persona-card" data-persona="judy">
+          <span class="avatar avatar-yellow">J</span>
+          <span class="persona-text">
+            <strong>我是 Judy</strong>
+            <small>傳送照片給 James 的桌面與墨水屏</small>
+          </span>
+        </button>
+
+        <button id="btn-pick-james" class="persona-card" data-persona="james">
+          <span class="avatar avatar-black">J</span>
+          <span class="persona-text">
+            <strong>我是 James</strong>
+            <small>傳送照片給 Judy 的桌面與墨水屏</small>
+          </span>
+        </button>
+      </div>
+      <p id="persona-status" class="status-text hidden"></p>
+      <p id="persona-error" class="error-text hidden"></p>
+    </section>
+
+    <!-- 3. Main App -->
+    <div id="view-main" class="main-layout hidden">
+      <main class="main-scroll">
+        <!-- Tab 0: Send Photo -->
+        <section id="tab-send" class="tab-panel">
+          <header class="page-header">
+            <div>
+              <h2>傳送 4:3 相框照片</h2>
+              <p class="muted">鎖定 400×300 · 對應 ZKONG 4.2&quot; 4色墨水屏</p>
+            </div>
+            <span class="badge badge-yellow">BWRY</span>
+          </header>
+
+          <div id="crop-stage" class="frame-box">
+            <canvas id="preview-canvas" width="400" height="300"></canvas>
+            <div id="empty-photo-hint" class="empty-hint">
+              <div class="empty-icon">🖼️</div>
+              <strong>從相簿挑選一張照片</strong>
+              <span>自動鎖定 4:3 橫向（400×300）</span>
+            </div>
+            <div id="send-caption-capsule" class="caption-capsule hidden"></div>
+            <div id="crop-hint-badge" class="drag-badge hidden">拖曳調整構圖</div>
+          </div>
+
+          <div id="zoom-row" class="zoom-row hidden">
+            <span class="zoom-label">縮放</span>
+            <input id="zoom-slider" type="range" min="1" max="3.5" step="0.02" value="1" />
+            <span id="zoom-value" class="zoom-value">1.0×</span>
+          </div>
+
+          <div class="chip-row">
+            <button class="chip chip-active" data-mode="0">原彩模式</button>
+            <button class="chip" data-mode="1">4色墨水屏抖動</button>
+            <button class="chip" data-mode="2">墨水屏拍立得底條</button>
+          </div>
+
+          <label class="btn btn-outline full-width file-btn">
+            <input id="photo-input" type="file" accept="image/*" hidden />
+            <span id="photo-btn-label">從相簿挑選照片</span>
+          </label>
+
+          <div class="field-block">
+            <label class="field-label" for="caption-input">
+              附帶一句短文字（選填，<span id="caption-count">0</span>/30）
+            </label>
+            <input
+              id="caption-input"
+              type="text"
+              maxlength="30"
+              placeholder="例如：早安！今天的咖啡超香"
+              class="text-input"
+            />
+          </div>
+
+          <div class="info-bar">
+            <span class="muted">傳送對象</span>
+            <strong id="send-target-label">Judy → James · UTC+8</strong>
+          </div>
+
+          <p id="send-feedback" class="feedback-text hidden"></p>
+          <button id="btn-send" class="btn btn-primary full-width" disabled>
+            傳送到對方的桌面 &amp; 墨水相框
+          </button>
+        </section>
+
+        <!-- Tab 1: Latest Partner Frame -->
+        <section id="tab-latest" class="tab-panel hidden">
+          <header class="page-header">
+            <div>
+              <h2>對方最新相框</h2>
+              <p class="muted">伺服器與裝置僅保留對方最新傳來的這一張照片</p>
+            </div>
+            <button id="btn-refresh-latest" class="icon-circle-btn" aria-label="重新整理">↻</button>
+          </header>
+
+          <div id="latest-empty" class="card empty-card">
+            <p class="muted">目前還沒收到對方傳來的照片，按右上角 ↻ 刷新看看！</p>
+          </div>
+
+          <div id="latest-card" class="card latest-card hidden">
+            <div class="latest-meta-row">
+              <div>
+                <div class="sender-row">
+                  <strong id="latest-sender-name">James</strong>
+                  <span class="badge badge-soft">對方傳的</span>
+                </div>
+                <div id="latest-time" class="time-text"></div>
+              </div>
+              <button id="btn-toggle-latest-eink" class="text-btn">預覽 4 色墨水</button>
+            </div>
+
+            <div class="frame-box">
+              <canvas id="latest-canvas" width="400" height="300"></canvas>
+              <div id="latest-caption-capsule" class="caption-capsule hidden"></div>
+            </div>
+
+            <div id="reactions-row" class="reactions-row"></div>
+          </div>
+        </section>
+
+        <!-- Tab 2: Settings -->
+        <section id="tab-settings" class="tab-panel hidden">
+          <header class="page-header">
+            <div>
+              <h2>設定</h2>
+              <p class="muted">iPhone 專屬上傳端 · E-Ink Locket</p>
+            </div>
+          </header>
+
+          <div id="ios-install-guide" class="card install-card hidden">
+            <h3>📲 加到 iPhone 主畫面</h3>
+            <p class="muted small">
+              點 Safari 底部中間的 <strong>分享</strong> 圖示，選擇 <strong>「加入主畫面」</strong>，以後就能像原生 App 一樣全螢幕秒開！
+            </p>
+          </div>
+
+          <div class="card settings-card">
+            <h3>目前身份</h3>
+            <p id="settings-identity-text" class="muted"></p>
+            <button id="btn-switch-persona" class="btn btn-outline-danger full-width">
+              切換身份（James / Judy）
+            </button>
+          </div>
+
+          <div class="card settings-card">
+            <h3>安全與快取</h3>
+            <p class="muted small">
+              此裝置僅暫存對方最新 1 張照片與解鎖狀態。重新鎖定後需再次輸入兩人暗號。
+            </p>
+            <button id="btn-relock" class="btn btn-outline full-width">
+              重新鎖定暗號
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav">
+        <button class="nav-btn nav-active" data-tab="send">
+          <span class="nav-icon">＋</span>
+          <span>傳送</span>
+        </button>
+        <button class="nav-btn" data-tab="latest">
+          <span class="nav-icon">🖼️</span>
+          <span>最新相框</span>
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <span class="nav-icon">⚙</span>
+          <span>設定</span>
+        </button>
+      </nav>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="config.enc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
